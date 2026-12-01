@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NoCoder0 的大模型推理技术笔记。从 Attention 的矩阵计算，到 TP、PCP、DCP 并行，再到 KV Cache 的保存与复用。">
+  <meta name="theme-color" content="#087f72">
+  <title>LLM Notes · 大模型推理技术笔记</title>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="LLM Notes 首页">LLM <span>Notes</span></a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#articles">文章</a>
+        <a href="#about">关于</a>
+        <a href="https://github.com/NoCoder0/LLM-Notes">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section class="intro" aria-labelledby="intro-title">
+      <p class="eyebrow">NoCoder0 的技术笔记</p>
+      <h1 id="intro-title">从模型计算，<br>走到系统实现。</h1>
+      <p class="intro-text">围绕大模型推理，用具体例子和图解，把 Attention、并行计算与 KV Cache 的数据流讲清楚。</p>
+      <ul class="topics" aria-label="笔记主题">
+        <li>Attention</li>
+        <li>并行计算</li>
+        <li>KV Cache</li>
+      </ul>
+    </section>
+
+    <section id="articles" class="articles" aria-labelledby="articles-title">
+      <div class="section-heading">
+        <h2 id="articles-title">文章</h2>
+        <p>从原理出发，沿着数据追踪实现。</p>
+      </div>
+      <article class="featured-article">
+        <div class="article-main">
+          <div class="article-meta">
+            <time datetime="2026-12-01">2026 年 12 月 1 日</time>
+            <span class="version">V2</span>
+          </div>
+          <h3><a href="articles/tp-pcp-dcp-mla/">从一次 Attention 到外部 KV Cache：<br class="wide-break">读懂 TP、PCP 与 DCP</a></h3>
+          <p class="article-description">用 16 个 token、4 个 head 和 8 张卡，追踪同一份数据怎样计算、驻留、保存与恢复。先理解 Q、K、V、C，再看多卡分工，最后加入 DCP 的缓存分片。</p>
+          <div class="article-tags" aria-label="文章标签">
+            <span>MLA</span><span>TP / PCP / DCP</span><span>Memcache</span>
+          </div>
+          <a class="read-link" href="articles/tp-pcp-dcp-mla/">阅读全文</a>
+          <p class="article-format">静态图解 · 三维交互 · 矩阵手算 · 源码定位</p>
+        </div>
+        <aside class="reading-route" aria-labelledby="route-title">
+          <h4 id="route-title">从哪里开始读</h4>
+          <ul>
+            <li>
+              <a href="articles/tp-pcp-dcp-mla/#sec-1">先弄清 Q、K、V、C</a>
+              <p>输入、权重与缓存分别是什么。</p>
+            </li>
+            <li>
+              <a href="articles/tp-pcp-dcp-mla/#sec-3">再看 TP 与 PCP 怎样分工</a>
+              <p>谁负责哪些 head、哪些查询 token。</p>
+            </li>
+            <li>
+              <a href="articles/tp-pcp-dcp-mla/#sec-5">追踪缓存的保存与读回</a>
+              <p>从各卡 HBM 到外部池，再回到 HBM。</p>
+            </li>
+            <li>
+              <a href="articles/tp-pcp-dcp-mla/#sec-7">加入 DCP 后发生什么</a>
+              <p>缓存按 token 行分片，计算如何配合。</p>
+            </li>
+          </ul>
+        </aside>
+      </article>
+    </section>
+
+    <section id="about" class="about" aria-labelledby="about-title">
+      <h2 id="about-title">关于这份笔记</h2>
+      <div>
+        <p>这里记录大模型推理系统的学习与实践：从模型中的矩阵运算，逐步走到多卡协作、缓存布局与存储读写。</p>
+        <p>文章会区分教学示例、具体版本的实现，以及仍需验证的结论。源码与修订记录保存在 <a href="https://github.com/NoCoder0/LLM-Notes">LLM-Notes 仓库</a>。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div><span>LLM Notes</span><span>NoCoder0 · 2026</span></div>
+    <a href="https://github.com/NoCoder0/LLM-Notes">查看仓库</a>
+  </footer>
+</body>
+</html>
