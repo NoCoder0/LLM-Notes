@@ -42,19 +42,19 @@
         <div class="article-main">
           <div class="article-meta">
             <time datetime="2026-12-02">2026 年 12 月 2 日</time>
-            <span class="version">第一章</span>
+            <span class="version">已更新至第三章</span>
           </div>
           <h3><a href="articles/deepseek-v4-1-flash-kv-cache/">从 MLA 到 DeepSeek-V4.1-Flash：KVCache 的结构演进与存储系统设计</a></h3>
-          <p class="article-description">在 16 个 token、4 个 head 的教学例子中，传统 MHA 要缓存 256 个元素，MLA 的主缓存只需 32 个。沿着这两块矩阵，看清长序列的缓存还可以在哪些维度上压缩。</p>
+          <p class="article-description">从 16 个 Token、4 个 Head 的 MLA 矩阵出发，看单层 CSA2 如何组合滑动窗口与稀疏注意力，再沿着 40 层模型追踪每一份 KVCache 由谁生成、由谁复用。</p>
           <a class="read-link chapter-link" href="articles/deepseek-v4-1-flash-kv-cache/#chapter-1">阅读第一章</a>
         </div>
         <aside class="reading-route" aria-labelledby="chapter-route-title">
-          <h4 id="chapter-route-title">本章选读</h4>
+          <h4 id="chapter-route-title">文章选读</h4>
           <ul>
             <li><a href="articles/deepseek-v4-1-flash-kv-cache/#outline">全文七章大纲</a></li>
-            <li><a href="articles/deepseek-v4-1-flash-kv-cache/#mla">比较 MHA 与 MLA 的缓存矩阵</a></li>
-            <li><a href="articles/deepseek-v4-1-flash-kv-cache/#length">从 32K token 推到 1M</a></li>
             <li><a href="articles/deepseek-v4-1-flash-kv-cache/#calculator">试算四种压缩叠加后的容量</a></li>
+            <li><a href="articles/deepseek-v4-1-flash-kv-cache/#chapter-2">第二章 · 从 MLA 到单层 CSA2</a></li>
+            <li><a href="articles/deepseek-v4-1-flash-kv-cache/#chapter-3">第三章 · 追踪 40 层的 KVCache 共享</a></li>
           </ul>
         </aside>
       </article>
