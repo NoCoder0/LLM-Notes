@@ -26,190 +26,200 @@
     <article>
       <header class="series-header" id="article-top">
         <h1>从 MLA 到 DeepSeek-V4.1-Flash：<wbr>KVCache 的结构演进与存储系统设计</h1>
-        <p>模型处理过一个 token 后，后续查询还要用到哪些数据？哪些缓存可以跨层共用，哪些值得写到 SSD，留给下一个请求复用？全文分七章，沿着同一份缓存从模型计算走到存储系统。目前正文已更新至<a href="#chapter-1">第一章</a>。</p>
       </header>
 
       <details class="series-outline" id="outline" open>
         <summary><h2>全文大纲</h2></summary>
         <ol>
-          <li>
-            <h3><span>第一章</span> <a href="#chapter-1">从 MLA 出发——KVCache 还可以怎样压缩？</a></h3>
-            <p>沿用 16 个 token、4 个 head 的矩阵例子，回顾传统 Attention 为什么要保存 K、V，以及 MLA 为什么可以让多个 head 共用一行 C。由长序列的线性增长，引出特征维度、序列条目、独立缓存层数和数据精度四个压缩方向。</p>
-          </li>
-          <li id="outline-2">
-            <h3><span>第二章</span> 从 MLA 到 CSA2——单层 Attention 的演进</h3>
-            <p>先只看一层。MLA 怎样压缩单个 token？SWA 为什么保留最近的窗口？从 C1 的每个 token 一条 Main KV，到 C2 的相邻两个 token 合成一条，Indexer 怎样从这些历史条目中选出 Top-K？最后用单层 CSA2 计算图串起局部窗口和稀疏全局 Attention，标出 Main KV、Indexer K 和 SWA KV 的来源与用途。<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/main/DeepSeek_V41_Tech_Report.pdf#page=10">DeepSeek-V4.1-Flash 技术报告 §2.3</a>。</p>
-          </li>
-          <li>
-            <h3><span>第三章</span> 从单层到 40 层——跨层 KVCache 共享</h3>
-            <p>把视角移到 CED 的 20 层因果编码器和 20 层解码器。沿着 YOCO 的共享思路，逐项比较 Full、Reindex、Reuse 三种模式计算什么、复用什么。在 40 层分布图上标出哪些层生成 Main KV 和 Indexer K、哪些层读取它们，以及为什么 SWA KV 仍需逐层维护。</p>
-          </li>
-          <li>
-            <h3><span>第四章</span> V4.1 Flash 的 KVCache 容量到底有多大？</h3>
-            <p>从 Main KV 的 FP4、Indexer K 的 MXFP4 及各自的量化 scale 出发，推导全局缓存的 <strong>890 字节/token</strong>。再计入 MXFP8 的 SWA 窗口和 C2 中间状态，对 32K、128K、256K、1M 序列分别计算运行时 HBM、可复用前缀缓存和 SSD 持久化容量。<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash#introduction">DeepSeek-V4.1-Flash 模型说明</a>。</p>
-          </li>
-          <li>
-            <h3><span>第五章</span> DeepInfer 官方如何组织和存储 KVCache？</h3>
-            <p>追踪三类驻留位置。HBM 承载计算中的 Block KVCache 和 State KVCache，Host DRAM 保存可跨请求复用、跨节点读取的 SWA KV，3FS SSD 集群持久化由 Main KV 和 Indexer K 组成的 Paged Block。结合 StateBlock、128 token 存储粒度和环形缓冲区，解释各类缓存为什么选择这些介质。<a href="https://github.com/deepseek-ai/DeepInfer/blob/main/doc/inference_deployment_qa.md#kv-cache-storage">DeepInfer 部署问答</a> · <a href="https://zhuanlan.zhihu.com/p/2095560295930508953">DeepSeek V4.1 Flash 大规模推理部署实践</a>。</p>
-          </li>
-          <li>
-            <h3><span>第六章</span> 跟踪一个请求——完整的 KVCache 生命周期</h3>
-            <p>跟踪一个 128K 请求，从首次 Prefill、生成与外存写入、Prefill 到 Decode 的传输，走到 Decode 追加和异步写回。再跟踪下一个请求的前缀匹配、读取、SWA Bounded Replay 和恢复推理。</p>
-            <p>沿途解释 SWA KV 缺失时为什么可重放最近 128 个 token，Decode 为什么仍向 SSD 写回，以及外存读取怎样与 Prefill 计算重叠。这里也会区分写回和 Hi-Sparse Offload 各自服务的读写路径。</p>
-          </li>
-          <li>
-            <h3><span>第七章</span> 模型架构演进对外部 KVCache 存储系统的影响</h3>
-            <p>从容量、带宽和小块 I/O 时延出发，讨论不同 KV 的数据布局、SSD 与 DRAM 的介质选择，以及 Prefill / Decode 共用缓存池的条件。最后对照 DeepInfer 与 vLLM-Ascend，标出哪些结论已有官方实现依据，哪些是面向外置内存池和昇腾适配的工程推论。</p>
-          </li>
+          <li><span class="chapter-number">第一章</span> <a href="#chapter-1">从 MLA 出发——KVCache 还可以怎样压缩？</a></li>
+          <li id="outline-2"><span class="chapter-number">第二章</span> <span>从 MLA 到 CSA2——单层 Attention 的演进</span></li>
+          <li><span class="chapter-number">第三章</span> <span>从单层到 40 层——跨层 KVCache 共享</span></li>
+          <li><span class="chapter-number">第四章</span> <span>V4.1 Flash 的 KVCache 容量到底有多大？</span></li>
+          <li><span class="chapter-number">第五章</span> <span>DeepInfer 官方如何组织和存储 KVCache？</span></li>
+          <li><span class="chapter-number">第六章</span> <span>跟踪一个请求——完整的 KVCache 生命周期</span></li>
+          <li><span class="chapter-number">第七章</span> <span>模型架构演进对外部 KVCache 存储系统的影响</span></li>
         </ol>
       </details>
 
       <header class="chapter-header" id="chapter-1">
         <h2><small>第一章</small>从 MLA 出发——<wbr>KVCache 还可以怎样压缩？</h2>
-        <p>上一篇跟踪了一份 KVCache 怎样在多张卡之间切分、保存和读回。这一章沿用同一组教学尺寸，先数清一个 Attention 层究竟需要为历史 token 留下多少个数，再看序列变长以后，容量还受哪些因素影响。</p>
+        <p>沿用上一篇的教学例子。序列有 16 个 Token，模型有 4 个 Head。每个 Head 的 K、V 各有 2 个分量，MLA 的主压缩表示 C 也是 2 维。<a href="../tp-pcp-dcp-mla/#sec-1">上一篇的矩阵与手算过程</a></p>
       </header>
       <nav class="chapter-toc" aria-label="本章目录">
-        <a href="#mha"><b>1.1</b> 传统 Attention 的 KVCache</a>
+        <a href="#mha"><b>1.1</b> 回顾传统 Attention 的 KVCache</a>
         <a href="#mla"><b>1.2</b> MLA 的特征维度压缩</a>
-        <a href="#length"><b>1.3</b> 序列变长后的容量</a>
+        <a href="#length"><b>1.3</b> MLA 的局限性</a>
         <a href="#dimensions"><b>1.4</b> KVCache 的四个压缩维度</a>
       </nav>
 
       <section id="mha">
         <h3><span>1.1</span> 回顾传统 Attention 的 KVCache</h3>
-        <p>假设已经处理完 16 个 token，现在要处理第 17 个。在因果自注意力中，第 17 个位置可以回看前 16 个位置。上一篇已经解释了 Q、K、V 的计算过程，这里先回顾它们各自承担的职责。</p>
-        <dl class="qkv">
-          <dt>Q <small>Query</small></dt><dd>当前 token 希望从历史信息中寻找什么？Q 表示这次查询。</dd>
-          <dt>K <small>Key</small></dt><dd>历史 token 提供什么样的匹配特征？当前 Q 与各个 K 打分，经过 softmax 得到权重。</dd>
-          <dt>V <small>Value</small></dt><dd>历史 token 被匹配后，能够提供什么信息？用刚得到的权重对各个 V 加权求和，就得到这个注意力头（head）的输出。</dd>
-        </dl>
-        <p>第 18 个位置会生成自己的 Q，同时还要访问前面位置的 K 和 V。同一层中，历史位置的 K、V 已经算好，可以直接复用。把它们按位置保存下来，就得到 KVCache。</p>
-        <p>在传统多头注意力（MHA）中，每个 head 分别保存自己的 K 和 V。沿用上一篇的 4 个 head，每个 head 的 K 和 V 各有 2 个分量，一个 token 就要留下 4 × (2 + 2) = 16 个数。</p>
-        <p class="equation"><span>单层 MHA，16 个 token</span><strong>16 × 4 × (2 + 2) = 256 个元素</strong></p>
-        <p>同一个 token 的 4 组 K、V 都来自同一行输入 X。模型能否从这行输入里提取一份更小的表示，让各个 head 从中取出自己需要的信息？</p>
+        <p>上一篇文章已经解释了 Q、K、V 的计算过程，这里简要回顾它们各自承担的职责。</p>
+        <ul class="qkv">
+          <li><strong>Q（Query）</strong> 表示当前 Token 希望从历史信息中寻找什么。</li>
+          <li><strong>K（Key）</strong> 表示历史 Token 提供什么样的匹配特征。</li>
+          <li><strong>V（Value）</strong> 表示历史 Token 被匹配后，能够提供什么样的信息。</li>
+        </ul>
+        <p>在自回归推理过程中，历史 Token 在同一层中已经计算出的 K、V 可以反复使用。把它们保存下来，下一个 Token 就能直接使用这段历史。</p>
+        <figure class="diagram">
+          <h4>传统 MHA 的 KVCache 结构</h4>
+          <a class="figure-link" href="figures/mha-cache.png">
+            <img src="figures/mha-cache.png" width="734" height="516" alt="四个 Head 并排，每组有两列蓝色 K 和两列青色 V。从 T1 到 T16，每一行代表一个 Token，共保存 16 个数值。">
+          </a>
+          <figcaption>
+            <div class="legend"><span class="key">Key 特征</span><span class="value">Value 特征</span></div>
+            <div class="formula"><span>单个 Attention 层的缓存容量（以元素数量计）</span><strong>16 × 4 × (2 + 2) = 256</strong></div>
+          </figcaption>
+        </figure>
+        <p>传统 MHA 中，每个 Token 都需要保存所有 Head 对应的 K 和 V。<strong>不同 Head 的 K、V 都来自同一个输入 X，那么这些 K、V 之间是否存在可以压缩的冗余信息？</strong></p>
       </section>
 
       <section id="mla">
         <h3><span>1.2</span> MLA：特征维度上的压缩</h3>
-        <p>多头潜在注意力（MLA）的核心思想，是从输入 X 中提取一份公共的低维潜在表示 C。不同 head 所需要的历史信息，被编码到同一个学习得到的低维特征空间中。各个 head 通过不同的投影权重，使用同一份 C 中的信息。</p>
-        <p>例如，上一篇算出的第 13 行是 <code>C₁₃ = [1, 3]</code>。H0 的两组权重可以从它得到 <code>K = [1, 6]</code> 和 <code>V = [4, −2]</code>。换一个 head，权重会变，缓存里留下的仍是同一行 C。<a href="../tp-pcp-dcp-mla/#sec-1">回看第 13 个 token 的手算</a>。</p>
-        <figure class="matrix-figure">
-          <div class="matrix-pair" role="img" aria-label="左侧 MHA 有 16 行，每个 head 占 2 列 K 和 2 列 V，共 16 列。右侧 MLA 主缓存有相同的 16 行，只需 2 列 C。">
-            <div class="matrix-block">
-              <strong>MHA</strong>
-              <div class="heads" aria-hidden="true">
-                <div><span>H0</span><i></i></div>
-                <div><span>H1</span><i></i></div>
-                <div><span>H2</span><i></i></div>
-                <div><span>H3</span><i></i></div>
-              </div>
-              <span>16 × 16</span>
-            </div>
-            <div class="matrix-block">
-              <strong>MLA 主缓存</strong>
-              <div class="heads latent" aria-hidden="true"><div><span>C</span><i></i></div></div>
-              <span>16 × 2</span>
-            </div>
-          </div>
-          <div class="legend" aria-hidden="true"><span class="key">K 特征</span><span class="value">V 特征</span><span class="latent-key">共享 C</span></div>
-          <figcaption>每一行对应一个 token，每个小格代表一个元素。两边保留的历史位置一样多，右边每行只保存两个主压缩分量。</figcaption>
+        <p>MLA 从输入 X 中提取一份公共的低维潜在表示 C。各个 Head 通过不同的投影权重，使用同一份 C 中的信息。</p>
+        <figure class="diagram">
+          <a class="figure-link" href="figures/mla-projections.png">
+            <img src="figures/mla-projections.png" width="734" height="486" alt="输入 X 经下投影得到橙色的 16 × 2 主缓存 C。四条箭头从 C 指向各个 Head 的投影，每个 Head 得到自己的 K 和 V。">
+          </a>
+          <figcaption>
+            <dl class="metrics"><div><dt>传统 MHA</dt><dd>256</dd></div><div><dt>MLA 主压缩表示</dt><dd>32</dd></div></dl>
+            <p>教学例子中，主缓存元素数量减少 <strong>87.5%</strong>。</p>
+          </figcaption>
         </figure>
-        <p>单层主缓存因此只需 <strong>16 × 2 = 32 个元素</strong>。与 MHA 的 256 个元素相比，教学例子中主缓存减少了 <strong>87.5%</strong>。</p>
-        <p>实际推理可以把 K 的上投影权重吸收到查询投影中，把 V 的上投影权重吸收到输出投影中，从而避免显式恢复历史 token 的全部 K、V。真实的 DeepSeek MLA 还需缓存解耦旋转位置编码（RoPE）的键分量，上面的 32 个元素只统计主表示 C。<a href="https://arxiv.org/html/2405.04434v5#S2.SS1">DeepSeek-V2 技术报告 §2.1</a>。</p>
+        <p>从信息表达的角度看，MLA 把不同 Head 所需要的历史信息，编码到同一个学习得到的低维特征空间中。</p>
+        <p>实际推理可以进一步通过权重吸收，避免显式恢复全部 K、V。真实 MLA 还需要保存解耦 RoPE 对应的位置分量，上例的 32 个元素只统计主表示 C。<a href="https://arxiv.org/html/2405.04434v5#S2.SS1">DeepSeek-V2 技术报告 §2.1</a></p>
+        <p><strong>MLA 改变的是每个 Token 需要保存多少信息。历史中的每个 Token 仍然要保留一行 C。</strong></p>
       </section>
 
       <section id="length">
-        <h3><span>1.3</span> MLA 的局限：序列越长，缓存依然越大</h3>
-        <p>把单层 MLA 的主压缩缓存 C 看作一个二维矩阵。MLA 已经把矩阵从 16 列变窄到 2 列，加入第 17 个 token 时，仍要追加第 17 行 C。当序列从 32K 增长到 128K，再增长到 1M 时，普通 MLA 的主缓存容量仍然会随序列长度线性增长。</p>
-        <figure class="length-figure">
-          <img src="mla-length.png" width="1152" height="486" alt="线性关系图。以 32K 为 1 倍，128K 为 4 倍，256K 为 8 倍，512K 为 16 倍，1M 为 32 倍。">
-          <figcaption>固定特征维度、层数和数据精度，以 32K token 的主缓存为 1 倍。图中 1M = 1,024K。</figcaption>
+        <h3><span>1.3</span> MLA 的局限性：序列越长，缓存依然越大</h3>
+        <p>我们把单层 MLA 的主压缩缓存 C 看作一个二维矩阵。MLA 已经把矩阵变窄了，每加入一个 Token，矩阵仍会多一行。</p>
+        <figure class="diagram">
+          <a class="figure-link" href="figures/mla-sequence-growth.png">
+            <img src="figures/mla-sequence-growth.png" width="734" height="527" alt="三块橙色矩阵宽度都是两列。序列从 4 个 Token 增长到 8 个、16 个时，主缓存从 8 个元素增长到 16 个、32 个。">
+          </a>
         </figure>
-        <p>再把一层叠成多层。普通 MLA 中，各层有自己的输入隐状态和投影权重，同一位置在不同层算出的 C 也可能不同，因此每层通常都要单独保留历史。</p>
-        <p>是否必须为每一个历史 token 单独保存一份压缩表示？是否必须为每一个 Attention 层单独保存一份完整的历史缓存？这两个问题，分别指向 DeepSeek V4 的序列压缩和 V4.1 的跨层共享。前者改变矩阵的行数，后者改变需要保存几份矩阵。</p>
+        <p>当序列从 32K 增长到 128K，再增长到 1M 时，普通 MLA 的缓存容量仍然会随序列长度线性增长。</p>
+        <figure class="diagram length-figure">
+          <h4>普通 MLA 缓存容量与序列长度的关系</h4>
+          <p class="figure-note">归一化容量，以 32K 序列为 1 倍。横轴单位为 K Token，1M = 1,024K。</p>
+          <div class="line-plot">
+            <img src="mla-length.png" width="734" height="448" alt="32K、128K、256K、512K 和 1M 序列的相对 KVCache 容量分别为 1、4、8、16 和 32 倍。">
+            <button class="chart-point" type="button" style="left:9.67%;top:87.95%" aria-label="32K Token，1 倍"><span>32K · 1 倍</span></button>
+            <button class="chart-point" type="button" style="left:18.12%;top:80.58%" aria-label="128K Token，4 倍"><span>128K · 4 倍</span></button>
+            <button class="chart-point" type="button" style="left:29.29%;top:70.98%" aria-label="256K Token，8 倍"><span>256K · 8 倍</span></button>
+            <button class="chart-point" type="button" style="left:51.63%;top:51.56%" aria-label="512K Token，16 倍"><span>512K · 16 倍</span></button>
+            <button class="chart-point" type="button" style="left:96.59%;top:12.5%" aria-label="1M Token，32 倍"><span>1M · 32 倍</span></button>
+          </div>
+        </figure>
+        <p>除此之外，模型还包含很多层 Attention。普通 MLA 中，每一层通常都有独立的 C，因为不同层的输入隐状态和投影权重不同。</p>
+        <ol class="questions">
+          <li>是否必须为每一个历史 Token 单独保存一份压缩表示？</li>
+          <li>是否必须为每一个 Attention 层单独保存一份完整的历史缓存？</li>
+        </ol>
+        <p>这两个问题，分别对应 DeepSeek V4 的序列压缩和 V4.1 的跨层共享。</p>
       </section>
 
       <section id="dimensions">
         <h3><span>1.4</span> KVCache 的四个压缩维度</h3>
-        <p>给一条请求的普通 MLA 主缓存记账。每层有 <var>N</var> 行，每行有 <var>D</var> 个元素，共有 <var>L</var> 份独立缓存，每个元素占 <var>B</var> 字节。各份缓存形状与精度相同时，总容量 <var>M</var> 就是四项的乘积。</p>
-        <figure class="capacity-model" id="capacity-model">
-          <img src="figures/cache-dimensions.png" width="960" height="704" alt="四张蓝色缓存矩阵依次叠放。纵轴 N 数缓存行，横轴 D 数每行特征，叠放方向 L 数独立缓存份数，B 标记一个格子的字节数。">
-          <figcaption><strong>M = N × D × L × B</strong>每一片是某一层的 N × D 主缓存，每个格子占 B 字节。把 L 份独立缓存叠起来，就得到这条请求的主缓存有效载荷。</figcaption>
+        <p>将普通 MLA 的主缓存理解成一个三维矩阵。每一片是一层的主缓存。当各层矩阵的形状和精度相同时，把它们叠起来，再看每个格子占多少字节，就能算出主缓存的总容量。</p>
+        <figure class="diagram capacity-model" id="capacity-model">
+          <a class="figure-link" href="figures/cache-dimensions.png">
+            <img src="figures/cache-dimensions.png" width="734" height="572" alt="蓝色矩阵逐层叠放。绿色纵轴是序列维度 N，橙色横轴是特征维度 D，紫色斜箭头是层数 L，右上角的精度 B 指向单个元素。">
+          </a>
+          <figcaption><strong class="model-formula"><var>M</var> = <var>N</var> × <var>D</var> × <var>L</var> × <var>B</var></strong>
+            <dl class="variables"><div><dt>N</dt><dd>缓存条目数</dd></div><div><dt>D</dt><dd>每条目的特征维度</dd></div><div><dt>L</dt><dd>独立缓存层数</dd></div><div><dt>B</dt><dd>每元素字节数</dd></div></dl>
+          </figcaption>
         </figure>
-
+        <p>根据这个容量模型，可以从四个方向压缩 KVCache。</p>
         <ol class="compression-methods" aria-label="四种压缩的前后对照">
           <li>
-            <img src="figures/compress-features.png" width="448" height="224" alt="灰色矩阵变为列数更少的橙色矩阵，行数相同。">
-            <div><h4>① 特征维度压缩 · D</h4>
-              <p>让每个 token 的缓存表示更小。GQA 减少独立的 KV head 数，MLA 为多个 head 学习一份共享的 C。</p></div>
+            <img src="figures/compress-features.png" width="130" height="80" alt="保留相同的行数，灰色矩阵压缩为更窄的橙色矩阵。">
+            <div><h4>① 特征维度压缩</h4><p>让每个 Token 的缓存表示更小。</p><p class="examples">代表技术　GQA、MLA</p></div>
           </li>
           <li>
-            <img src="figures/compress-entries.png" width="448" height="224" alt="灰色矩阵变为行数更少的绿色矩阵，每行宽度相同。">
-            <div><h4>② 序列维度压缩 · N</h4>
-              <p>让同样长的历史占用更少的行。CSA、HCA 将多个 token 聚合为一个缓存条目，滑动窗口注意力（SWA）的局部缓存只保留窗口内的位置。</p></div>
+            <img src="figures/compress-entries.png" width="130" height="80" alt="保留相同的列数，灰色矩阵压缩为行数更少的绿色矩阵。">
+            <div><h4>② 序列维度压缩</h4><p>将多个 Token 的信息聚合为一个缓存条目，或只保留局部窗口。</p><p class="examples">代表技术　CSA、HCA、SWA</p></div>
           </li>
           <li>
-            <img src="figures/share-layers.png" width="448" height="224" alt="四份灰色缓存变成一份紫色共享缓存，虚线标出复用它的其余层。">
-            <div><h4>③ 层数维度压缩 · L</h4>
-              <p>多个 Attention 层复用同一份历史缓存。YOCO、CSA2 的跨层共享减少了需要独立保存的缓存份数。</p></div>
+            <img src="figures/share-layers.png" width="130" height="80" alt="四份灰色矩阵变成一份紫色共享缓存，虚线标示复用它的其余层。">
+            <div><h4>③ 层数维度压缩</h4><p>多个 Attention 层复用同一份历史缓存。</p><p class="examples">代表技术　YOCO、CSA2 的跨层 KV 共享</p></div>
           </li>
           <li>
-            <img src="figures/reduce-precision.png" width="448" height="224" alt="同一个元素从 16 个灰色比特缩为 4 个青色比特。">
-            <div><h4>④ 数据精度压缩 · B</h4>
-              <p>保持矩阵形状，降低每个元素的存储位宽。BF16 占 2 字节，FP8 或 INT8 占 1 字节，FP4 打包后平均占 0.5 字节。图中每个小方块表示 1 bit。</p></div>
+            <img src="figures/reduce-precision.png" width="130" height="80" alt="同一个元素的存储位宽从 16 bit 降为 4 bit。">
+            <div><h4>④ 数据精度压缩</h4><p>矩阵形状保持不变，降低每个元素的存储位宽。</p><p class="examples">代表技术　FP8、INT8、FP4 KVCache</p></div>
           </li>
         </ol>
-        <p>不同类型的缓存可以有不同的 N、D、L、B。给真实模型算总量时，要逐类计算、求和，再计入量化 scale、索引和额外状态等开销。</p>
 
-        <h4 id="calculator">试算四种压缩叠加后的容量</h4>
-        <p>以普通 BF16 MLA 主缓存为基准。例如，特征压缩 2 倍，条目压缩 4 倍，每 2 层共享一份，再改用 FP8，容量就剩下原来的 1/(2 × 4 × 2 × 2)，即 <strong>3.125%</strong>。下面可以单独改变任意一项，观察这个理想模型的结果。</p>
-        <form class="calculator" id="capacity-form" aria-labelledby="calculator" hidden>
-          <div class="controls">
-            <label>特征压缩 D
-              <select name="features"><option value="1">不变</option><option value="2">2 倍</option><option value="4">4 倍</option></select>
-            </label>
-            <label>条目压缩 N
-              <select name="entries"><option value="1">不变</option><option value="4">4 倍</option><option value="8">8 倍</option><option value="16">16 倍</option></select>
-            </label>
-            <label>跨层共享 L
-              <select name="sharing"><option value="1">不共享</option><option value="2">每 2 层一份</option><option value="4">每 4 层一份</option><option value="10">每 10 层一份</option></select>
-            </label>
-            <label>数据精度 B
-              <select name="bytes"><option value="2">BF16（2 字节）</option><option value="1">FP8（1 字节）</option><option value="0.5">FP4（0.5 字节）</option></select>
-            </label>
-          </div>
-          <p class="result" aria-live="polite" aria-atomic="true">理论剩余容量 <strong id="remaining">100%</strong> <span>理论压缩倍数 <strong id="ratio">1×</strong></span></p>
-          <div class="bars" aria-hidden="true">
-            <span>原始缓存</span><div class="track"><i></i></div>
-            <span>压缩后缓存</span><div class="track"><i id="remaining-bar"></i></div>
-          </div>
-          <button type="button" id="reset-capacity">恢复普通 MLA 基准</button>
-        </form>
+        <div class="calculator" id="calculator">
+          <h4 id="calculator-title">KVCache 四维压缩演示</h4>
+          <p class="figure-note">以普通 BF16 MLA 主缓存为基准，不含额外状态和索引。</p>
+          <form id="capacity-form" aria-labelledby="calculator-title" hidden>
+            <fieldset><legend>特征压缩倍数 D</legend>
+              <label><input type="radio" name="features" value="1" checked><span>不变</span></label>
+              <label><input type="radio" name="features" value="2"><span>2 倍</span></label>
+              <label><input type="radio" name="features" value="4"><span>4 倍</span></label>
+            </fieldset>
+            <fieldset><legend>序列压缩倍数 N</legend>
+              <label><input type="radio" name="entries" value="1" checked><span>不变</span></label>
+              <label><input type="radio" name="entries" value="4"><span>4 倍</span></label>
+              <label><input type="radio" name="entries" value="8"><span>8 倍</span></label>
+              <label><input type="radio" name="entries" value="16"><span>16 倍</span></label>
+            </fieldset>
+            <fieldset><legend>跨层共享倍数 L</legend>
+              <label><input type="radio" name="sharing" value="1" checked><span>不共享</span></label>
+              <label><input type="radio" name="sharing" value="2"><span>2 倍</span></label>
+              <label><input type="radio" name="sharing" value="4"><span>4 倍</span></label>
+              <label><input type="radio" name="sharing" value="10"><span>10 倍</span></label>
+            </fieldset>
+            <fieldset><legend>数据精度 B</legend>
+              <label><input type="radio" name="bytes" value="2" checked><span>BF16</span></label>
+              <label><input type="radio" name="bytes" value="1"><span>FP8</span></label>
+              <label><input type="radio" name="bytes" value="0.5"><span>FP4</span></label>
+            </fieldset>
+            <dl class="metrics results" aria-live="polite" aria-atomic="true">
+              <div><dt>理论剩余容量</dt><dd id="remaining">100%</dd></div>
+              <div><dt>理论压缩倍数</dt><dd id="ratio">1×</dd></div>
+            </dl>
+            <div class="bars" aria-hidden="true">
+              <span>原始缓存</span><div class="track"><i></i></div>
+              <span>压缩后缓存</span><div class="track"><i id="remaining-bar"></i></div>
+            </div>
+            <p class="figure-note">图中计算主缓存的理论容量。实际量化还包含 Scale 等开销。</p>
+            <button type="button" id="reset-capacity">恢复普通 MLA 基准</button>
+          </form>
+          <noscript><p>例如，条目数压缩 4 倍、每 4 层共享一份，并将 BF16 改为 FP4，主缓存占用为基准的 1/64。</p></noscript>
+        </div>
 
-        <h4>逻辑容量、单卡占用和持久化容量</h4>
-        <p>读到“KVCache 变小了”时，还要问是在数模型必须保留的历史、一次查询访问的条目、单张卡上的字节，还是 SSD 上长期保存的字节。沿着这几个口径看，同一种优化的作用就清楚了。</p>
+        <h4>模型结构压缩、并行切分和存储系统优化</h4>
         <div class="table-wrap">
           <table>
-            <caption>常见机制对缓存的影响</caption>
-            <thead><tr><th scope="col">技术</th><th scope="col">是否减少模型逻辑容量</th><th scope="col">实际改变了什么</th></tr></thead>
+            <thead><tr><th scope="col">技术</th><th scope="col">是否减少模型逻辑缓存容量</th><th scope="col">本质</th></tr></thead>
             <tbody>
-              <tr><th scope="row">MLA</th><td>是</td><td>每个 token 留下更少的特征。</td></tr>
-              <tr><th scope="row">CSA 压缩</th><td>是</td><td>用更少的条目表示历史。</td></tr>
-              <tr><th scope="row">Sparse Attention Top-K</th><td>不一定</td><td>减少本次查询参与计算的条目，后续查询仍可能选择其余条目。</td></tr>
-              <tr><th scope="row">CSA2 跨层共享</th><td>是</td><td>减少独立保存的缓存份数。</td></tr>
-              <tr><th scope="row">FP4 KVCache</th><td>是</td><td>降低每个元素的存储位宽，另计量化参数。</td></tr>
-              <tr><th scope="row">DCP</th><td>不直接减少</td><td>改变物理分片和副本布局，单卡可只持有一部分历史。</td></tr>
-              <tr><th scope="row">Offload</th><td>否</td><td>把缓存迁移到其他介质，释放原介质上的空间。</td></tr>
-              <tr><th scope="row">SWA Bounded Replay</th><td>作用于持久化容量</td><td>用最近一个窗口的重计算恢复所需的 SWA 状态，减少长期保存的内容。</td></tr>
+              <tr><th scope="row">MLA</th><td>是</td><td>减少每个 Token 的特征存储量。</td></tr>
+              <tr><th scope="row">CSA 压缩</th><td>是</td><td>减少历史缓存条目数量。</td></tr>
+              <tr><th scope="row">Sparse Attention Top-K</th><td>不一定</td><td>减少参与当前 Attention 计算的条目。</td></tr>
+              <tr><th scope="row">CSA2 跨层共享</th><td>是</td><td>减少独立缓存的份数。</td></tr>
+              <tr><th scope="row">FP4 KVCache</th><td>是</td><td>降低数据位宽。</td></tr>
+              <tr><th scope="row">DCP</th><td>不直接减少</td><td>改变缓存的物理分片及副本布局。</td></tr>
+              <tr><th scope="row">Offload</th><td>否</td><td>改变缓存的驻留介质。</td></tr>
+              <tr><th scope="row">SWA Bounded Replay</th><td>减少需要长期保存的状态</td><td>用最近一个窗口的重计算换取存储空间。</td></tr>
             </tbody>
           </table>
         </div>
-        <p>DeepSeek 给出了两种口径的实数。相对 DeepSeek-V4-Flash，V4.1-Flash 的<strong>全局 KVCache</strong> 约为原来的 <strong>1/4</strong>。采用 SWA Bounded Replay 后，SWA KV 可以在需要时通过窗口重放近似重建，<strong>持久化 KVCache</strong> 约为上一代的 <strong>1/8</strong>。两个比例各自与上一代的同类容量比较。<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash#introduction">DeepSeek-V4.1-Flash 模型说明</a> · <a href="https://github.com/deepseek-ai/DeepInfer/blob/main/doc/inference_deployment_qa.md#kv-cache-hits-and-recomputation">DeepInfer 部署问答</a>。</p>
+        <p>相对于 V4-Flash，DeepSeek-V4.1-Flash 的<strong>全局 KVCache</strong> 容量降低至约 <strong>1/4</strong>。结合 SWA Bounded Replay 后，<strong>持久化 KVCache</strong> 容量约为上一代持久化容量的 <strong>1/8</strong>。模型运行时缓存与外部持久化缓存需要分别分析。<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash#introduction">DeepSeek-V4.1-Flash 模型说明</a> · <a href="https://github.com/deepseek-ai/DeepInfer/blob/main/doc/inference_deployment_qa.md#kv-cache-hits-and-recomputation">DeepInfer 部署问答</a></p>
       </section>
 
       <footer class="chapter-end">
-        <h3>MLA 已经将每个 token 压缩成 C，能否再把多个 C 压缩成一个？</h3>
-        <p>MLA 压缩的是同一个 token 在不同特征空间中的信息，序列压缩涉及的是不同 token 之间的信息。<strong>不同 token 的语义明明不同，为什么还能压缩到一起？压缩以后，Attention 怎样找到自己需要的历史信息？</strong> 这是下一章讨论 CSA 的起点。<a href="#outline-2">查看第二章大纲</a>。</p>
+        <h3>MLA 已经将每个 Token 压缩成 C，能否再把多个 C 压缩成一个？</h3>
+        <figure class="diagram">
+          <a class="figure-link" href="figures/sequence-aggregation.png">
+            <img src="figures/sequence-aggregation.png" width="734" height="285" alt="上排八个历史条目 C1 到 C8 分为两组，各有四条连线汇入一个绿色聚合条目 C′1 或 C′2。">
+          </a>
+          <figcaption>图中用 8 个历史条目聚合为 2 个条目来说明序列压缩。具体的分组与计算留到第二章。</figcaption>
+        </figure>
+        <p>MLA 压缩的是同一个 Token 在不同特征空间中的信息，序列压缩涉及的是不同 Token 之间的信息。<strong>不同 Token 的语义明明不同，为什么还能压缩到一起？压缩以后，Attention 如何找到自己需要的历史信息？</strong></p>
+        <p><a href="#outline-2">回到大纲中的第二章</a></p>
       </footer>
     </article>
   </main>
