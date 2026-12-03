@@ -12,7 +12,7 @@ GitHub Pages 配置完成后，站点的默认地址为：
 
 | 文章 | 版本 | 日期 | 源文件 |
 | --- | --- | --- | --- |
-| [从 MLA 到 DeepSeek-V4.1-Flash：KVCache 的结构演进与存储系统设计](https://nocoder0.github.io/LLM-Notes/articles/deepseek-v4-1-flash-kv-cache/) | 第一至三章 | 2026-12-02 | [HTML](docs/articles/deepseek-v4-1-flash-kv-cache/index.html) |
+| [从 MLA 到 DeepSeek-V4.1-Flash：KVCache 的结构演进与存储系统设计](https://nocoder0.github.io/LLM-Notes/articles/deepseek-v4-1-flash-kv-cache/) | 前四章 | 2026-12-03 | [HTML](docs/articles/deepseek-v4-1-flash-kv-cache/index.html) |
 | [从一次 Attention 到外部 KV Cache：读懂 TP、PCP 与 DCP](https://nocoder0.github.io/LLM-Notes/articles/tp-pcp-dcp-mla/) | V2 | 2026-12-01 | [HTML](docs/articles/tp-pcp-dcp-mla/index.html) |
 
 ## 启用 GitHub Pages
@@ -35,7 +35,7 @@ GitHub Pages 配置完成后，站点的默认地址为：
 | --- | --- |
 | `docs/index.html` | 博客首页与文章入口 |
 | `docs/assets/site.css` | 首页样式 |
-| `docs/articles/deepseek-v4-1-flash-kv-cache/` | 从 MLA 到 DeepSeek-V4.1-Flash 的前三章、图表与样式 |
+| `docs/articles/deepseek-v4-1-flash-kv-cache/` | 从 MLA 到 DeepSeek-V4.1-Flash 的前四章、图表与样式 |
 | `docs/articles/tp-pcp-dcp-mla/index.html` | TP、PCP、DCP 与 MLA KV Cache 图解 V2 |
 | `docs/404.html` | 找不到页面时的返回入口 |
 | `docs/.nojekyll` | 禁用 Jekyll 处理 |

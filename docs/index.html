@@ -41,11 +41,11 @@
       <article class="featured-article">
         <div class="article-main">
           <div class="article-meta">
-            <time datetime="2026-12-02">2026 年 12 月 2 日</time>
-            <span class="version">已更新至第三章</span>
+            <time datetime="2026-12-03">2026 年 12 月 3 日</time>
+            <span class="version">已更新至第四章</span>
           </div>
           <h3><a href="articles/deepseek-v4-1-flash-kv-cache/">从 MLA 到 DeepSeek-V4.1-Flash：KVCache 的结构演进与存储系统设计</a></h3>
-          <p class="article-description">从 16 个 Token、4 个 Head 的 MLA 矩阵出发，看单层 CSA2 如何组合滑动窗口与稀疏注意力，再沿着 40 层模型追踪每一份 KVCache 由谁生成、由谁复用。</p>
+          <p class="article-description">从 16 个 Token、4 个 Head 的 MLA 矩阵出发，追踪 CSA2 的序列压缩和 40 层之间的缓存共享，再按上下文长度、并发数与并行策略试算 KVCache 容量。</p>
           <a class="read-link chapter-link" href="articles/deepseek-v4-1-flash-kv-cache/#chapter-1">阅读第一章</a>
         </div>
         <aside class="reading-route" aria-labelledby="chapter-route-title">
@@ -55,6 +55,7 @@
             <li><a href="articles/deepseek-v4-1-flash-kv-cache/#calculator">试算四种压缩叠加后的容量</a></li>
             <li><a href="articles/deepseek-v4-1-flash-kv-cache/#chapter-2">第二章 · 从 MLA 到单层 CSA2</a></li>
             <li><a href="articles/deepseek-v4-1-flash-kv-cache/#chapter-3">第三章 · 追踪 40 层的 KVCache 共享</a></li>
+            <li><a href="articles/deepseek-v4-1-flash-kv-cache/#chapter-4">第四章 · 试算 V4.1 Flash 的 KVCache 容量</a></li>
           </ul>
         </aside>
       </article>
