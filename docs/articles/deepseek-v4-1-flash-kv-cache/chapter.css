@@ -148,12 +148,7 @@
 .chapter-end p:last-child { margin-bottom: 0; }
 
 @media screen and (min-width: 60rem) {
-  .chapter-shell article > :is(header, nav, details),
-  .chapter-shell :is(section, .chapter-end) > :is(h3, h4, p, ul, ol, .mathline),
-  .chapter-shell .diagram:has(> .figure-link, > .line-plot) {
-    max-width: 55rem;
-    margin-inline: auto;
-  }
+  .chapter-shell article { font-size: 1.125rem; }
   .chapter-shell figure.diagram > svg { max-width: 100%; }
 }
 
