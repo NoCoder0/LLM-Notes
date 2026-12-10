@@ -40,6 +40,25 @@
       </div>
       <article class="featured-article">
         <div class="article-main">
+          <div class="article-meta"><time datetime="2026-12-10">2026 年 12 月 10 日</time><span class="version">九章大纲</span></div>
+          <h3><a href="articles/rdma-nvme-mflashkv/">从一个内存地址到远端 SSD：图解 DMA、RDMA、NVMe 与 MFlashKV 的数据通路</a></h3>
+          <p class="article-description">从内存页、CPU 与设备寻址出发，理解 RDMA 单边读写和 NVMe SSD 的读写机制，再追踪远端 SSD → staging → RDMA → GPU HBM 的完整 KV Cache 数据通路。</p>
+          <div class="article-tags" aria-label="文章标签"><span>RDMA</span><span>NVMe</span><span>MFlashKV</span></div>
+          <a class="read-link" href="articles/rdma-nvme-mflashkv/#outline">阅读全文大纲</a>
+        </div>
+        <aside class="reading-route" aria-labelledby="rdma-nvme-route-title">
+          <h4 id="rdma-nvme-route-title">计划阅读路线</h4>
+          <ul>
+            <li><a href="articles/rdma-nvme-mflashkv/#chapter-1">第一章 · 内存与地址</a></li>
+            <li><a href="articles/rdma-nvme-mflashkv/#chapter-3">第三章 · RDMA 单边读写</a></li>
+            <li><a href="articles/rdma-nvme-mflashkv/#chapter-4">第四章 · SSD 与 NVMe</a></li>
+            <li><a href="articles/rdma-nvme-mflashkv/#chapter-7">第七章 · MFlashKV 端到端读写</a></li>
+            <li><a href="articles/rdma-nvme-mflashkv/#chapter-8">第八章 · 为什么需要 staging？</a></li>
+          </ul>
+        </aside>
+      </article>
+      <article class="featured-article">
+        <div class="article-main">
           <div class="article-meta"><time datetime="2026-12-03">2026 年 12 月 3 日</time><span class="version">已更新至第四章</span></div>
           <h3><a href="articles/glm-5-3-flash-kv-cache/">从 GQA 到 GLM-5.3-Flash：KVCache 的结构演进与存储系统设计</a></h3>
           <p class="article-description">从 GQA、MLA、DSA、IndexShare 到 KDA，理解 GLM-5.3-Flash 的 Main KV、池化索引与递归状态，进一步分析容量、前缀复用及外部内存池设计。</p>
