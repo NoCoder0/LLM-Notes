@@ -37,7 +37,7 @@ GitHub Pages 配置完成后，站点的默认地址为：
 | --- | --- |
 | `docs/index.html` | 博客首页与文章入口 |
 | `docs/assets/site.css` | 首页样式 |
-| `docs/articles/rdma-nvme-mflashkv/` | 内存寻址、DMA、RDMA、NVMe 与 MFlashKV 数据通路（前五章正文及后续四章大纲） |
+| `docs/articles/rdma-nvme-mflashkv/` | 内存寻址、DMA、RDMA、NVMe 与 MFlashKV 数据通路（前五章正文、5.8 SPDK NVMe-oF 对比专题及后续四章大纲） |
 | `docs/articles/glm-5-3-flash-kv-cache/` | GLM-5.3-Flash 的前四章、图表与交互演示（后四章大纲） |
 | `docs/articles/deepseek-v4-1-flash-kv-cache/` | 从 MLA 到 DeepSeek-V4.1-Flash 的前四章、图表与样式 |
 | `docs/articles/tp-pcp-dcp-mla/index.html` | TP、PCP、DCP 与 MLA KV Cache 图解 V2 |
